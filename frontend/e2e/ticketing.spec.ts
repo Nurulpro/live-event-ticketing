@@ -167,7 +167,10 @@ test("the organizer dashboard shows the seeded sales", async ({ browser }) => {
     .first() // the seeded event is the oldest one
     .getByRole("link", { name: "Open the dashboard" })
     .click();
-  await expect(page.getByText("BDT 51,410")).toBeVisible();
+  // One day only (B5 and B6), so that tickets sold today do not change the result.
+  await page.getByLabel("From").fill("2027-01-10");
+  await page.getByLabel("To", { exact: true }).fill("2027-01-10");
+  await expect(page.getByText("BDT 28,354")).toBeVisible();
   await noSidewaysScroll(page);
   await page.getByLabel("Email contains").fill("nobody");
   await expect(page.getByText("No booking matches these filters.")).toBeVisible();
