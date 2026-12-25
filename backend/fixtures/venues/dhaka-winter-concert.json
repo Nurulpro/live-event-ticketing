@@ -1,0 +1,27 @@
+{
+  "slug": "dhaka-winter-concert",
+  "name": "Dhaka Winter Concert",
+  "venue": "Dhaka",
+  "starts_at": "2027-01-15T19:00:00",
+  "timezone": "Asia/Dhaka",
+  "max_seats_per_booking": 6,
+  "hold_seconds": 480,
+  "hold_limit": 10,
+  "hold_limit_window_seconds": 60,
+  "service_fee": { "percent": "2.5", "min_bdt": "40", "max_bdt": "150" },
+  "vat_percent": "5",
+  "refund_tiers": [
+    { "min_hours_before": 72, "percent": "90" },
+    { "min_hours_before": 24, "percent": "50" }
+  ],
+  "sections": [
+    { "name": "VIP", "price_bdt": "3500", "rows": ["A", "B"], "seats_per_row": 10 },
+    { "name": "GOLD", "price_bdt": "2250", "rows": ["C", "D", "E", "F"], "seats_per_row": 12 },
+    { "name": "SILVER", "price_bdt": "1275", "rows": ["G", "H", "J", "K", "L", "M"], "seats_per_row": 15 }
+  ],
+  "promotions": [
+    { "code": "P1", "name": "Early bird", "kind": "early_bird", "percent": "12", "sections": ["GOLD", "SILVER"], "valid_until": "2027-01-01T00:00:00" },
+    { "code": "P2", "name": "Group", "kind": "group", "percent": "8", "min_seats": 4 },
+    { "code": "P3", "name": "Coupon STAGE15", "kind": "coupon", "percent": "15", "coupon_code": "STAGE15", "cap_bdt": "600", "min_subtotal_bdt": "5000", "valid_until": "2027-01-10T00:00:00" }
+  ]
+}

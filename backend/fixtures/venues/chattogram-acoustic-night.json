@@ -1,0 +1,22 @@
+{
+  "slug": "chattogram-acoustic-night",
+  "name": "Chattogram Acoustic Night",
+  "venue": "Chattogram",
+  "starts_at": "2027-02-12T18:30:00",
+  "timezone": "Asia/Dhaka",
+  "max_seats_per_booking": 4,
+  "hold_seconds": 300,
+  "hold_limit": 10,
+  "hold_limit_window_seconds": 60,
+  "service_fee": { "percent": "3", "min_bdt": "25", "max_bdt": "100" },
+  "vat_percent": "5",
+  "refund_tiers": [{ "min_hours_before": 48, "percent": "80" }],
+  "sections": [
+    { "name": "Front tables", "price_bdt": "1800", "rows": ["T1", "T2"], "seats_per_row": 8 },
+    { "name": "Floor", "price_bdt": "950", "rows": ["F1", "F2", "F3", "F4", "F5"], "seats_per_row": 20 },
+    { "name": "Balcony", "price_bdt": "600", "rows": [{ "label": "BL1", "seats": 14 }, { "label": "BL2", "seats": 11 }] }
+  ],
+  "promotions": [
+    { "code": "TRIO", "name": "Three or more", "kind": "group", "percent": "5", "min_seats": 3 }
+  ]
+}
