@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test payment gateway</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, sans-serif; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #e9ecf1; color: #18202b; }
+  main { width: min(400px, calc(100vw - 32px)); box-sizing: border-box; background: #fff; border-radius: 14px; padding: 26px; margin: 16px 0; }
+  p { line-height: 1.5; margin: 0 0 14px; color: #465264; }
+  h1 { font-size: 1.05rem; margin: 0 0 14px; }
+  .amount { font-size: 2.3rem; font-weight: 700; color: #18202b; margin: 0; font-variant-numeric: tabular-nums; }
+  .ref { font-size: .8rem; overflow-wrap: anywhere; }
+  form { display: grid; gap: 10px; margin: 0 0 14px; }
+  button { font: inherit; font-weight: 600; padding: 13px 14px; border-radius: 9px; border: 1px solid #6b7789; background: #fff; color: #18202b; text-align: left; cursor: pointer; }
+  button:hover { background: #f1f4f8; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #1c5fd4; outline-offset: 2px; }
+  .main { background: #14532d; border-color: #14532d; color: #fff; }
+  .main:hover { background: #0f4022; }
+  a { color: #1c4fae; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Test payment gateway</h1>
+  <p class="amount">BDT {{ charge.amount_bdt }}</p>
+  <p class="ref">{{ charge.ref }}</p>
+  {% if not charge.choice %}
+    <p>No real money moves and no card is needed. Choose what the gateway should do.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button class="main" name="choice" value="succeed">Succeed</button>
+      <button name="choice" value="fail">Fail</button>
+      <button name="choice" value="succeed_twice">Succeed, but send the webhook twice</button>
+      <button name="choice" value="succeed_late">Succeed, but send the webhook after 9 minutes</button>
+    </form>
+  {% elif waiting %}
+    <p>The payment succeeded. The webhook leaves in 9 minutes, or at once if you skip the wait.</p>
+    <form method="post" action="/gateway/pay/{{ charge.ref }}/skip-wait">
+      {% csrf_token %}
+      <button class="main">Skip the wait and send it now</button>
+    </form>
+  {% else %}
+    <p>This payment is already decided.</p>
+  {% endif %}
+  <a href="{{ charge.return_url }}">Back to the booking</a>
+</main>
+</body>
+</html>
