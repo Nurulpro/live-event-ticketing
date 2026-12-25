@@ -4,9 +4,9 @@ from datetime import datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from django.db import transaction
+from django.db import connection, transaction
 
-from ticketing.models import Event, Promotion, RefundTier, Row, Seat, Section
+from ticketing.models import Event, Promotion, RefundTier, Row, Section
 
 
 def _poisha(bdt) -> int:
@@ -76,14 +76,15 @@ def load_venue(data: dict, organizer) -> Event:
                 )
             )
     Row.objects.bulk_create(rows)
-    Seat.objects.bulk_create(
-        [
-            Seat(event=event, row=row, number=n, label=f"{row.label}-{n}")
-            for row in rows
-            for n in range(1, row.seat_count + 1)
-        ],
-        batch_size=5000,
-    )
+    with connection.cursor() as cursor:
+        # One statement instead of one object per seat: a large arena has hundreds of thousands.
+        cursor.execute(
+            "INSERT INTO ticketing_seat (event_id, row_id, number, label) "
+            "SELECT event_id, id, number, label || '-' || number "
+            "FROM ticketing_row, generate_series(1, seat_count) AS number "
+            "WHERE event_id = %s ORDER BY position, number",
+            [event.id],
+        )
 
     for priority, item in enumerate(data["promotions"]):
         promotion = Promotion.objects.create(

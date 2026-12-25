@@ -44,6 +44,7 @@ def test_q4_q5_refund_and_occupancy(event, organizer, seeded, at):
     refund = Api(b2.user).post(f"/api/bookings/{b2.reference}/cancel", {"seats": ["C-3", "C-4"]}).json()
     assert refund["refund"] == 182_160
     data = Api(organizer).get(f"/api/reports/events/{event.id}/sections?from=2026-12-30&to=2027-01-15").json()
+    assert [s["name"] for s in data["sections"]] == ["VIP", "GOLD", "SILVER"]
     assert {s["name"]: (s["sold"], s["occupancy"]) for s in data["sections"]} == {
         "VIP": (8, "40.00"),
         "GOLD": (5, "10.42"),

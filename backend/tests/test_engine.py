@@ -1,11 +1,11 @@
 """Pure rules: no database. TC-08 to TC-13, the seat rules, and the worked questions of ANSWERS.md."""
 
 import random
-from collections import deque
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from ticketing.engine.exhaustion import fewest_sales_until_stuck
 from ticketing.engine.money import percent_of, to_whole_bdt
 from ticketing.engine.pricing import (
     BookingDiscount,
@@ -56,6 +56,7 @@ def seats(*labels):
     return result
 
 
+Q7_SIGNATURE = "122db64ebf4ce33508c07469890222bfa31bc97269f8592d17cc77e9f5589b88"
 X = seats("C-1", "C-2", "G-1", "G-2", "G-3")
 Y = seats(*[f"A-{n}" for n in range(1, 7)])
 Z = seats(*[f"H-{n}" for n in range(1, 5)])
@@ -190,24 +191,6 @@ def test_best_block_prefers_front_and_centre_and_obeys_the_rules():
     assert best_block([row(4)], 2, 6) == ("C", [1, 2])
 
 
-def fewest_sales_until_stuck(count: int) -> tuple[int, list[int]]:
-    """Q6: shortest path over all legal single-seat sales, until no single seat is allowed."""
-    start: frozenset[int] = frozenset()
-    queue, seen = deque([(start, [])]), {start}
-    while queue:
-        sold, order = queue.popleft()
-        state = RowState("C", count, sold)
-        legal = [n for n in range(1, count + 1) if n not in sold and not new_lonely_seats(state, {n})]
-        if not legal:
-            return len(sold), order
-        for number in legal:
-            after = sold | {number}
-            if after not in seen:
-                seen.add(after)
-                queue.append((after, [*order, number]))
-    raise AssertionError("unreachable")
-
-
 def test_q6_fewest_single_sales():
     fewest, order = fewest_sales_until_stuck(12)
     assert fewest == 4
@@ -227,3 +210,8 @@ def test_appendix_c_signature():
 def test_price_does_not_depend_on_the_zone_of_the_clock():
     utc = datetime(2026, 12, 31, 18, 0, tzinfo=UTC)
     assert price_booking(X, RULES, "", utc) == price_booking(X, RULES, "", NEW_YEAR)
+
+
+def test_q7_signature():
+    body = b'{"event_id":"evt_1002","type":"payment.failed","payment_ref":"PAY-1002","amount":4060}'
+    assert is_valid(SECRET, "1798700300", body, Q7_SIGNATURE)

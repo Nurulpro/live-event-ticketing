@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex
 from django.db import models
 from django.db.models import F, Q
 
@@ -174,6 +175,16 @@ class Booking(models.Model):
                 name="booking_tickets_missing",
                 condition=Q(status="paid", tickets_issued_at__isnull=True),
             ),
+            # Reports. The first one answers revenue per day from the index alone.
+            models.Index(
+                fields=["event", "paid_at"],
+                name="booking_event_paid",
+                include=["payable"],
+                condition=Q(paid_at__isnull=False),
+            ),
+            models.Index(fields=["event", "-held_at", "-id"], name="booking_event_list"),
+            models.Index(fields=["event", "status", "-held_at", "-id"], name="booking_event_status_list"),
+            GinIndex(fields=["customer_email"], name="booking_email_trgm", opclasses=["gin_trgm_ops"]),
         ]
 
 
@@ -206,6 +217,14 @@ class BookingSeat(models.Model):
                 | Q(cancelled_at__isnull=False, refund__isnull=False, sold_at__isnull=False),
                 name="booking_seat_cancel_valid",
             ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["event", "sold_at"],
+                name="booking_seat_event_sold",
+                include=["section"],
+                condition=Q(sold_at__isnull=False, cancelled_at__isnull=True),
+            )
         ]
 
 

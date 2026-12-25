@@ -26,22 +26,24 @@ def overview(event: Event) -> dict:
     }
 
 
+# The edges of each day are converted to instants once per day. Converting every paid_at to a local date
+# gives the same result, but costs one time-zone conversion per booking.
 DAILY_SQL = """
-    SELECT days.day::date, COALESCE(sales.revenue, 0), COALESCE(sales.bookings, 0)
+    SELECT days.day::date, COALESCE(sales.revenue, 0), sales.bookings
     FROM generate_series(%(first)s::date, %(last)s::date, interval '1 day') AS days(day)
-    LEFT JOIN (
-        SELECT (paid_at AT TIME ZONE %(zone)s)::date AS day, SUM(payable) AS revenue, COUNT(*) AS bookings
+    CROSS JOIN LATERAL (
+        SELECT SUM(payable) AS revenue, COUNT(*) AS bookings
         FROM ticketing_booking
-        WHERE event_id = %(event)s AND paid_at >= %(start)s AND paid_at < %(end)s
-        GROUP BY 1
-    ) AS sales ON sales.day = days.day::date
+        WHERE event_id = %(event)s
+          AND paid_at >= days.day::timestamp AT TIME ZONE %(zone)s
+          AND paid_at < (days.day::timestamp + interval '1 day') AT TIME ZONE %(zone)s
+    ) AS sales
     ORDER BY 1
 """
 
 
 def daily_sales(event: Event, first: date, last: date) -> dict:
     """Revenue is the payable of every booking that was paid that day; refunds are reported apart."""
-    start, end = day_bounds(event, first, last)
     with connection.cursor() as cursor:
         cursor.execute(
             DAILY_SQL,
@@ -50,8 +52,6 @@ def daily_sales(event: Event, first: date, last: date) -> dict:
                 "last": last,
                 "zone": event.timezone,
                 "event": event.id,
-                "start": start,
-                "end": end,
             },
         )
         days = [
@@ -77,7 +77,8 @@ def section_sales(event: Event, first: date, last: date) -> dict:
         .annotate(Count("id"))
     )
     sections = []
-    for section in Section.objects.filter(event=event).annotate(capacity=Sum("rows__seat_count")):
+    capacities = Section.objects.filter(event=event).annotate(capacity=Sum("rows__seat_count"))
+    for section in capacities.order_by("position"):
         count, capacity = sold.get(section.id, 0), section.capacity or 0
         hundredths = (count * 10_000 * 2 + capacity) // (2 * capacity) if capacity else 0
         sections.append(

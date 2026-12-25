@@ -22,7 +22,7 @@ class Command(BaseCommand):
     def handle(self, *args, file, organizer, slug, **options):
         data = json.loads(sys.stdin.read() if file == "-" else Path(file).read_text(encoding="utf-8"))
         if slug:
-            data |= {"slug": slug, "name": f"{data['name']} ({slug})"}
+            data["slug"] = slug
         owner = User.objects.filter(email=organizer.lower(), role=User.Role.ORGANIZER).first()
         if owner is None:
             raise CommandError(f"No organizer has the email {organizer}.")
