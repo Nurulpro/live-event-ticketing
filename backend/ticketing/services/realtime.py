@@ -4,15 +4,14 @@ Every transaction that changes seats raises the event's `seat_version` by one an
 broadcasts the change with that version. A browser that sees a gap knows it missed something.
 """
 
-import logging
 from collections.abc import Iterable
 from datetime import datetime
 
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
-from django.db import connection, transaction
+from django.db import connection
 
-logger = logging.getLogger(__name__)
+from .after_commit import run_after_commit
 
 FREE, HELD, SOLD = "free", "held", "sold"
 
@@ -38,14 +37,12 @@ def seats_changed(event_id: int, labels: Iterable[str], status: str, until: date
         "version": version,
         "seats": [{"id": label, "status": status, "until": to_ms(until)} for label in labels],
     }
-    transaction.on_commit(lambda: _broadcast(event_id, message))
+    run_after_commit(
+        f"broadcast version {version} of event {event_id}", lambda: _broadcast(event_id, message)
+    )
 
 
 def _broadcast(event_id: int, message: dict) -> None:
-    try:
-        async_to_sync(get_channel_layer().group_send)(
-            group_name(event_id), {"type": "seatmap.message", "payload": message}
-        )
-    except Exception:
-        # The change is committed. Open maps notice the missing version and reload the snapshot.
-        logger.exception("Could not broadcast seat version %s of event %s", message["version"], event_id)
+    async_to_sync(get_channel_layer().group_send)(
+        group_name(event_id), {"type": "seatmap.message", "payload": message}
+    )

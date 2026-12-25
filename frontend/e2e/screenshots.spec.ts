@@ -53,6 +53,7 @@ test("dashboard screenshot", async ({ browser }) => {
   await page
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: "Dhaka Winter Concert", exact: true }) })
+    .first() // the seeded event is the oldest one
     .getByRole("link", { name: "Open the dashboard" })
     .click();
   await page.getByText("Revenue per day").waitFor();

@@ -1,4 +1,3 @@
-import logging
 import secrets
 from datetime import timedelta
 
@@ -8,11 +7,10 @@ from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_http_methods, require_POST
 
 from ticketing import clock
+from ticketing.services.after_commit import run_after_commit
 
 from .models import Charge, Delivery
 from .tasks import deliver_task
-
-logger = logging.getLogger(__name__)
 
 DELAY = timedelta(minutes=9)
 # choice -> event type, copies, delay
@@ -25,11 +23,9 @@ CHOICES = {
 
 
 def _send_now(delivery_ids: list[int]) -> None:
+    """If the queue is down, the pump sends the webhooks later."""
     for delivery_id in delivery_ids:
-        try:
-            deliver_task.delay(delivery_id)
-        except Exception:
-            logger.exception("Queue is down; the pump will send webhook %s", delivery_id)
+        run_after_commit(f"send webhook {delivery_id}", lambda one=delivery_id: deliver_task.delay(one))
 
 
 @require_http_methods(["GET", "POST"])
@@ -51,7 +47,7 @@ def pay_page(request, ref):
                     for _ in range(copies)
                 ]
                 if not delay:
-                    transaction.on_commit(lambda: _send_now(ids))
+                    _send_now(ids)
         if charge.choice == "succeed_late":
             return HttpResponseRedirect(request.path)
         return HttpResponseRedirect(charge.return_url)

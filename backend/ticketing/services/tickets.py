@@ -1,4 +1,3 @@
-import logging
 import secrets
 
 from django.db import transaction
@@ -6,21 +5,18 @@ from django.db import transaction
 from ticketing import clock
 from ticketing.models import Booking, Ticket
 
-logger = logging.getLogger(__name__)
+from .after_commit import run_after_commit
 
 
 def queue_tickets(booking_id: int) -> None:
-    """After the commit. If the queue is down, the periodic sweep finds the booking."""
+    """If the queue is down, the periodic sweep finds the booking."""
 
     def send() -> None:
         from ticketing.tasks import issue_tickets_task
 
-        try:
-            issue_tickets_task.delay(booking_id)
-        except Exception:
-            logger.exception("Could not queue the tickets of booking %s", booking_id)
+        issue_tickets_task.delay(booking_id)
 
-    transaction.on_commit(send)
+    run_after_commit(f"queue tickets of booking {booking_id}", send)
 
 
 def issue_tickets(booking_id: int) -> int:

@@ -66,6 +66,17 @@ def test_login_needs_a_csrf_token_and_the_right_password(new_customer):
     assert client.cookies["sessionid"]["httponly"]
 
 
+def test_login_works_without_the_counter_of_the_limit(new_customer, monkeypatch):
+    new_customer()
+
+    def broken(*args):
+        raise ConnectionError("redis is down")
+
+    monkeypatch.setattr("rest_framework.throttling.ScopedRateThrottle.allow_request", broken)
+    data = {"email": "customer1@test.dev", "password": "pw"}
+    assert Client().post("/api/auth/login", data, "application/json").status_code == 200
+
+
 async def close_code(user, event_id):
     socket = connect(user, event_id)
     await socket.connect()
