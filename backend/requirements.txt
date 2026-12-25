@@ -1,0 +1,9 @@
+Django==5.2.*
+djangorestframework==3.16.*
+channels==4.2.*
+channels-redis==4.2.*
+celery[redis]==5.5.*
+psycopg[binary,pool]==3.2.*
+uvicorn[standard]==0.34.*
+httpx==0.28.*
+tzdata

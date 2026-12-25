@@ -1,0 +1,100 @@
+name: live-event-ticketing
+
+x-backend: &backend
+  image: live-event-ticketing-backend
+  build: ./backend
+  environment: &backend-env
+    DJANGO_DEBUG: ${DJANGO_DEBUG:-}
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,api}
+    COOKIE_SECURE: ${COOKIE_SECURE:-}
+    POSTGRES_HOST: db
+    POSTGRES_DB: ticketing
+    POSTGRES_USER: ticketing
+    REDIS_URL: redis://redis:6379/0
+    GATEWAY_WEBHOOK_URL: http://api:8000/webhooks/payment
+  volumes:
+    - secrets:/run/app-secrets:ro
+
+services:
+  secrets:
+    image: redis:7-alpine
+    entrypoint: ["sh", "/init-secrets.sh"]
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
+    volumes:
+      - secrets:/secrets
+      - ./docker/init-secrets.sh:/init-secrets.sh:ro
+
+  db:
+    image: postgres:17-alpine
+    depends_on:
+      secrets: { condition: service_completed_successfully }
+    environment:
+      POSTGRES_DB: ticketing
+      POSTGRES_USER: ticketing
+      POSTGRES_PASSWORD_FILE: /run/app-secrets/POSTGRES_PASSWORD
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=256MB", "-c", "random_page_cost=1.1"]
+    shm_size: 256mb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - secrets:/run/app-secrets:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketing -d ticketing -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *backend
+    command: ["serve"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 3s
+      timeout: 4s
+      retries: 40
+
+  worker:
+    <<: *backend
+    command: ["worker"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  web:
+    build: ./frontend
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - "${WEB_PORT:-8090}:80"
+
+  # docker compose run --rm tests
+  tests:
+    <<: *backend
+    profiles: ["test"]
+    build:
+      context: ./backend
+      target: test
+    image: live-event-ticketing-tests
+    command: ["test"]
+    volumes:
+      - secrets:/run/app-secrets:ro
+      - ./backend:/app
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  secrets:
