@@ -8,7 +8,7 @@ const root = new URL("../../", import.meta.url);
 export function freshEvent(changes: Record<string, unknown> = {}): number {
   const file = new URL("backend/fixtures/venues/dhaka-winter-concert.json", root);
   const slug = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-  const data = { ...JSON.parse(readFileSync(file, "utf8")), hold_limit: 100, ...changes };
+  const data = { ...JSON.parse(readFileSync(file, "utf8")), name: "E2E Concert", hold_limit: 100, ...changes };
   const output = execFileSync(
     "docker",
     ["compose", "exec", "-T", "api", "sh", "entrypoint.sh", "python", "manage.py", "load_venue", "-"].concat(

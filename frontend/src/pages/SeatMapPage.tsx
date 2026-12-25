@@ -274,7 +274,7 @@ function SeatMap({ event }: { event: EventLayout }) {
               </button>
             </div>
             <button className="button" onClick={() => void findSeats()}>
-              Find the best {party === 1 ? "seat" : `${party} together`}
+              {party === 1 ? "Best seat" : `Best ${party} together`}
             </button>
           </div>
         )}

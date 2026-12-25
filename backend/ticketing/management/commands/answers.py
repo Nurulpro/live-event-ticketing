@@ -74,9 +74,8 @@ class Command(BaseCommand):
             bps = refund_bps(load_refund_tiers(event), event.starts_at, Q4_TIME)
             booking, refund = cancel_seats(customer, bookings["B2"].reference, ["C-3", "C-4"])
         each = ", ".join(format_bdt(s.refund) for s in booking.seats.filter(cancelled_at__isnull=False))
-        out(
-            f"\nQ4  {event.starts_at - Q4_TIME} left, tier {bps // 100}%: {each}, in total {format_bdt(refund)} BDT"
-        )
+        left = event.starts_at - Q4_TIME
+        out(f"\nQ4  {left} left, tier {bps // 100}%: {each}, in total {format_bdt(refund)} BDT")
 
         out("\nQ5")
         for s in reports.section_sales(event, date(2026, 12, 30), date(2027, 1, 15))["sections"]:

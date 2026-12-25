@@ -151,6 +151,10 @@ small,
   display: grid;
   gap: 22px;
 }
+.page,
+.panel {
+  grid-template-columns: minmax(0, 1fr);
+}
 .page > *,
 .hall > * {
   min-width: 0;
@@ -485,14 +489,14 @@ select {
   position: sticky;
   left: 0;
   z-index: 2;
-  min-width: 26px;
-  padding: 9px 4px;
-  text-align: center;
+  min-width: 28px;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
   font-weight: 650;
   font-size: 0.9rem;
   background: var(--night);
   color: var(--soft);
-  border-radius: 6px;
 }
 .row-label.end {
   position: static;
