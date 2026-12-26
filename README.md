@@ -147,8 +147,7 @@ cookie. The cost is one database lookup per request and CSRF protection for writ
 - No registration, password reset or ticket email. Tickets are codes on the booking page.
 - The seat map loads the whole hall at once. This is fine for some thousand seats, not for the 440,000 of the load test,
   so that event is not listed.
-- The CI workflow has not run yet, because the repository has not been pushed.
-- Bonus: no live demo and no waiting list.
+- Bonus: GitHub Actions runs on every push. There is no live demo and no waiting list.
 
 ## Hours spent
 
