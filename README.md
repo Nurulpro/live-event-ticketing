@@ -78,6 +78,20 @@ flowchart LR
 PostgreSQL holds the truth. If Redis or the worker stops, holds, expiry and webhooks stay correct: an expired claim
 counts as free by its time, tickets are found again by a sweep, and browsers notice a missing version number.
 
+### Modules
+
+| Module | Code | Tests |
+|---|---|---|
+| Accounts: roles, sign-in, login limit | [accounts](backend/accounts) | [test_access.py](backend/tests/test_access.py) |
+| Engine: seat rules, pricing, refunds, signatures | [engine](backend/ticketing/engine) | [test_engine.py](backend/tests/test_engine.py) |
+| Venues: JSON loader | [venues.py](backend/ticketing/services/venues.py) | [test_reports.py](backend/tests/test_reports.py) |
+| Holds: locks, claims, expiry | [holds.py](backend/ticketing/services/holds.py), [claims.py](backend/ticketing/services/claims.py) | [test_holds.py](backend/tests/test_holds.py), [test_parallel.py](backend/tests/test_parallel.py) |
+| Payments: webhooks, tickets, cancellation | [payments.py](backend/ticketing/services/payments.py), [tickets.py](backend/ticketing/services/tickets.py), [cancellations.py](backend/ticketing/services/cancellations.py) | [test_payments.py](backend/tests/test_payments.py) |
+| Fake gateway | [gateway](backend/gateway) | [test_payments.py](backend/tests/test_payments.py) |
+| Live seat map | [consumers.py](backend/ticketing/consumers.py), [live](frontend/src/live) | [test_realtime.py](backend/tests/test_realtime.py), [seatStore.test.ts](frontend/src/live/seatStore.test.ts) |
+| Reports | [reports.py](backend/ticketing/reports.py) | [test_reports.py](backend/tests/test_reports.py) |
+| Pages | [pages](frontend/src/pages) | [ticketing.spec.ts](frontend/e2e/ticketing.spec.ts) |
+
 ## Database
 
 ```mermaid
