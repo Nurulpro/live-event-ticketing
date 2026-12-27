@@ -135,3 +135,14 @@ With `USE_TZ` on, Django warns and reads the value in its own `TIME_ZONE`. That 
 the same zone. A process in Asia/Dhaka with `TIME_ZONE = "UTC"` (Windows, or another zone set after the start) writes
 holds that last 6 hours longer. No test can set this clock either.
 **Fix:** `timezone.now()`, read in one place that tests can control.
+
+### 19. An unexpected webhook crashes and leaves no record (lines 15-18)
+A body that is not JSON, a missing `X-Signature` header or an unknown `payment_ref` raises an exception and answers 500.
+For the unknown reference the event is correctly signed, so somebody has paid. The gateway repeats it, gets 500 each
+time and gives up, and nobody at the shop can see that this money arrived.
+**Fix:** 401 or 400 for the first two. Store a signed event with an unknown reference, mark it as such, and answer 200.
+
+### 20. The signature is compared with `==` (line 17)
+`==` can stop at the first different character, so the response time says a little about how much of a guess was right.
+Over a network this is hard to use, but the safe version costs nothing.
+**Fix:** `hmac.compare_digest(expected, signature)`.
