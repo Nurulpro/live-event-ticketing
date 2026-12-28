@@ -1,4 +1,5 @@
 import json
+import os
 import secrets
 from datetime import datetime
 from pathlib import Path
@@ -62,10 +63,12 @@ class Command(BaseCommand):
     help = "Loads the demo accounts, the Appendix A event with the Appendix B bookings, and a second venue."
 
     def handle(self, *args, **options):
+        # A public server sets its own password. It applies to accounts that do not exist yet.
+        password = os.environ.get("SEED_PASSWORD") or DEMO_PASSWORD
         users = {}
         for email, role in ACCOUNTS.items():
             users[email] = User.objects.filter(email=email).first() or User.objects.create_user(
-                email, DEMO_PASSWORD, role
+                email, password, role
             )
 
         if not Event.objects.filter(slug="dhaka-winter-concert").exists():

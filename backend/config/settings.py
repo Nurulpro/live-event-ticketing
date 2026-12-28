@@ -17,6 +17,8 @@ SECRET_KEY = required("DJANGO_SECRET_KEY")
 PAYMENT_WEBHOOK_SECRET = required("PAYMENT_WEBHOOK_SECRET")
 DEBUG = os.environ.get("DJANGO_DEBUG", "") == "1"
 ALLOWED_HOSTS = [h for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
+# Behind a proxy that ends HTTPS, Django sees plain HTTP and refuses the https:// Origin of the browser.
+CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o]
 
 INSTALLED_APPS = [
     "django.contrib.auth",

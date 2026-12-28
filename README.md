@@ -3,6 +3,8 @@
 Customers choose seats on a live map, hold them for 8 minutes, and pay through a fake gateway. Organizers see sales
 reports. Django, DRF, Channels and Celery on PostgreSQL and Redis, with a React and TypeScript frontend.
 
+**Live demo:** https://eventticketing.onaturalbd.com (accounts below, payments are fake)
+
 ![Seat map](docs/screenshots/seat-map-desktop.png)
 
 [DECISIONS.md](DECISIONS.md) · [ANSWERS.md](ANSWERS.md) · [PERFORMANCE.md](PERFORMANCE.md) · [REVIEW.md](REVIEW.md)
@@ -15,7 +17,8 @@ docker compose up
 
 Then open http://localhost:8090. Nothing has to be configured: missing secrets are generated at the first start and kept
 in a Docker volume. To set your own, copy `.env.example` to `.env`. `WEB_PORT` changes the port. For a real domain also
-set `ALLOWED_HOSTS` and `COOKIE_SECURE=1`.
+set `ALLOWED_HOSTS`, `COOKIE_SECURE=1` and, behind an HTTPS proxy, `CSRF_TRUSTED_ORIGINS`. The live demo runs with the files in
+[deploy](deploy).
 
 | Account | Role |
 |---|---|
@@ -24,7 +27,8 @@ set `ALLOWED_HOSTS` and `COOKIE_SECURE=1`.
 | `organizer@example.com` | organizer of Dhaka Winter Concert |
 | `organizer2@example.com` | organizer of Chattogram Acoustic Night |
 
-The password of all four is `demo-pass-2027`. These accounts are public. Do not run the `seed` command on a real server.
+The password of all four is `demo-pass-2027`, here and on the live demo. These accounts are public: for a real shop, set
+`SEED_PASSWORD` before the first start.
 
 The seeded concert already contains the six Appendix B bookings. For an empty hall, or for a different venue:
 
@@ -161,7 +165,7 @@ cookie. The cost is one database lookup per request and CSRF protection for writ
 - No registration, password reset or ticket email. Tickets are codes on the booking page.
 - The seat map loads the whole hall at once. This is fine for some thousand seats, not for the 440,000 of the load test,
   so that event is not listed.
-- Bonus: GitHub Actions runs on every push. There is no live demo and no waiting list.
+- Bonus: GitHub Actions runs on every push. There is a live demo, but no waiting list.
 
 ## Hours spent
 
