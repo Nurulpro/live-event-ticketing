@@ -58,6 +58,15 @@ def discount_names(event: Event) -> dict:
     return {promo.code: promo.name for promo in event.promotions.all()}
 
 
+def awaiting_payment(booking: Booking, payments: list[Payment]) -> bool:
+    """Also true when a webhook landed between reading the booking and its payments: the next read is paid."""
+    unsettled = booking.status in (Booking.Status.HELD, Booking.Status.EXPIRED)
+    return any(
+        p.status == Payment.Status.PENDING or (unsettled and p.status == Payment.Status.SUCCEEDED)
+        for p in payments
+    )
+
+
 def booking_data(booking: Booking) -> dict:
     """One booking for its owner. Expects seats with seat, section and ticket already loaded."""
     now = clock.now()
@@ -75,7 +84,7 @@ def booking_data(booking: Booking) -> dict:
         "coupon": booking.coupon_entered,
         "price": price_data(booking) | {"discount_name": discount_names(event).get(booking.discount_code)},
         "payment_status": payments[-1].status if payments else None,
-        "awaiting_payment": any(p.status == Payment.Status.PENDING for p in payments),
+        "awaiting_payment": awaiting_payment(booking, payments),
         "refund_percent": bps / 100,
         "seats": [
             {

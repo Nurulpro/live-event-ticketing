@@ -4,7 +4,8 @@ import pytest
 from django.db import IntegrityError, connection, transaction
 
 from ticketing import clock
-from ticketing.models import Payment, Refund, SeatClaim, Ticket, WebhookDelivery, WebhookEvent
+from ticketing.api.serializers import booking_data, booking_queryset
+from ticketing.models import Booking, Payment, Refund, SeatClaim, Ticket, WebhookDelivery, WebhookEvent
 from ticketing.services.tickets import bookings_without_tickets, issue_tickets
 
 from .conftest import EARLY, X, dhaka, post_webhook, send_webhook, webhook_body
@@ -222,3 +223,16 @@ def test_unpaid_gateway_page_offers_four_choices(held):
     page = customer.get(f"/gateway/pay/{payment.ref}").content.decode()
     assert page.count('name="choice"') == 4
     assert Payment.objects.get().status == "pending"
+
+
+def test_page_keeps_waiting_when_the_webhook_lands_between_two_reads(held):
+    """The booking was read before the webhook and its payments after it: held, but already paid for."""
+    _, booking, payment = held
+    stale = Booking.objects.select_related("event").get(id=booking.id)
+    send_webhook(payment)
+    data = booking_data(stale)
+    assert (data["status"], data["payment_status"]) == ("held", "succeeded")
+    assert data["awaiting_payment"] is True
+
+    fresh = booking_data(booking_queryset().get(id=booking.id))
+    assert (fresh["status"], fresh["awaiting_payment"]) == ("paid", False)
