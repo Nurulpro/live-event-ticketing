@@ -169,4 +169,4 @@ cookie. The cost is one database lookup per request and CSRF protection for writ
 
 ## Hours spent
 
-_To be filled in by the author._
+About 25 to 26 hours.
